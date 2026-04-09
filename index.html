@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>너넨 잘 할 것 같아?</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@300;500;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<script>
+const FIREBASE_CONFIG = {
+  apiKey:      "AIzaSyB3OmAIMc_m7dCs-iQ9Qeg-tS2uXSAPLtk",
+  authDomain:  "moral-stock-market-v1.firebaseapp.com",
+  databaseURL: "https://moral-stock-market-v1-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:   "moral-stock-market-v1",
+};
+</script>
+<style>
+:root{
+  --bg:#060a14;--card:#0d1424;--card2:#111e33;--border:#1a2f50;
+  --accent:#00ffcc;--accent2:#f59e0b;--up:#00ff88;--down:#ff3355;
+  --text:#e2e8f0;--muted:#4a6080;--gold:#ffd700;--silver:#c0c0c0;--bronze:#cd7f32;
+  --x2:#a78bfa;--x5:#f472b6;--x10:#ff6b00;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;
+  background-image:radial-gradient(ellipse at 15% 15%,#0a1f3a 0%,transparent 55%),
+                   radial-gradient(ellipse at 85% 85%,#0a1a0f 0%,transparent 55%);
+  overflow-x:hidden;}
+#fxCanvas{position:fixed;inset:0;pointer-events:none;z-index:9999;}
+
+.btn{padding:10px 18px;border-radius:8px;border:none;font-weight:700;font-size:.83rem;
+  cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px);}
+.btn-danger{background:var(--down);color:#fff;}
+.btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.btn-warning{background:var(--accent2);color:#000;}
+.btn-lg{padding:15px;font-size:.98rem;width:100%;}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* TEACHER */
+#teacherApp{display:none;flex-direction:column;min-height:100vh;}
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:13px 22px;border-bottom:1px solid var(--border);
+  background:rgba(6,10,20,.92);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+.logo{font-family:'Gmarket Sans';font-size:.9rem;font-weight:700;color:var(--accent);}
+.logo-by{font-size:.7rem;color:var(--accent2);margin-top:1px;}
+.h-badges{display:flex;gap:8px;align-items:center;}
+.badge{background:var(--card2);border:1px solid var(--border);padding:4px 11px;
+  border-radius:20px;font-size:.74rem;color:var(--muted);}
+.badge b{color:var(--accent);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--up);animation:lpulse 1.4s infinite;}
+@keyframes lpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+
+.t-main{display:grid;grid-template-columns:1fr 310px;gap:14px;padding:18px;max-width:1400px;margin:0 auto;width:100%;}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.ptitle{font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:12px;}
+
+.sc-list{display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;margin-bottom:12px;}
+.sc-item{background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:11px 13px;display:flex;align-items:flex-start;gap:9px;cursor:pointer;transition:all .18s;}
+.sc-item:hover{border-color:var(--accent);}
+.sc-item.active{border-color:var(--accent);background:#061f1a;}
+.sc-item.done{opacity:.38;}
+.sc-num{width:24px;height:24px;border-radius:50%;background:var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;}
+.sc-item.active .sc-num{background:var(--accent);color:#000;}
+.sc-info{flex:1;min-width:0;}
+.sc-name{font-weight:700;font-size:.85rem;margin-bottom:2px;}
+.sc-desc{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sc-tag{font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:4px;flex-shrink:0;align-self:flex-start;}
+.sc-tag.up{background:#05301e;color:var(--up);}
+.sc-tag.down{background:#3a0a14;color:var(--down);}
+.sc-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;padding:2px 4px;border-radius:4px;flex-shrink:0;transition:color .2s;}
+.sc-del:hover{color:var(--down);}
+
+.add-form{display:flex;flex-direction:column;gap:7px;}
+.add-form input,.add-form textarea,.add-form select{
+  background:var(--card2);border:1px solid var(--border);color:var(--text);
+  padding:8px 11px;border-radius:8px;font-size:.81rem;font-family:'Noto Sans KR',sans-serif;width:100%;}
+.add-form input:focus,.add-form textarea:focus,.add-form select:focus{outline:none;border-color:var(--accent);}
+.add-form textarea{height:68px;resize:vertical;}
+.add-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.add-lbl{font-size:.72rem;color:var(--muted);margin-bottom:3px;display:block;}
+
+.round-display{background:linear-gradient(135deg,#061f1a,#060f1a);
+  border:1px solid var(--accent);border-radius:12px;padding:15px;margin-bottom:10px;}
+.round-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px;}
+.round-ttl{font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:5px;}
+.round-dsc{font-size:.78rem;color:var(--muted);line-height:1.5;max-height:72px;overflow-y:auto;}
+
+.timer-block{display:flex;align-items:center;justify-content:space-between;
+  background:var(--card2);border-radius:10px;padding:10px 13px;margin-bottom:9px;}
+.tval{font-size:1.8rem;font-weight:900;font-family:'Gmarket Sans';}
+.tval.urgent{color:var(--down);animation:tblink .45s infinite;}
+@keyframes tblink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.bet-stat{background:var(--card2);border-radius:10px;padding:13px;margin-bottom:9px;}
+.bet-bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;display:flex;margin:5px 0;}
+.bar-up{background:var(--up);transition:width .3s;}
+.bar-dn{background:var(--down);transition:width .3s;}
+.bet-counts{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);}
+
+.reveal-box{background:linear-gradient(135deg,#1a0508,#1a0f00);border:1px solid var(--accent2);
+  border-radius:12px;padding:13px;text-align:center;margin-bottom:9px;}
+.reveal-box p{font-size:.74rem;color:var(--muted);margin-bottom:7px;}
+
+.phdots{display:flex;gap:5px;margin-bottom:12px;}
+.phdot{height:4px;flex:1;border-radius:2px;background:var(--border);transition:background .3s;}
+.phdot.done{background:var(--muted);}
+.phdot.active{background:var(--accent);}
+
+.rank-list{display:flex;flex-direction:column;gap:6px;}
+.rank-item{display:flex;align-items:center;gap:9px;background:var(--card2);border-radius:9px;padding:9px 13px;transition:all .25s;}
+.rank-item.r1{border:1px solid var(--gold);background:linear-gradient(135deg,#1f1800,#141400);}
+.rank-item.r2{border:1px solid var(--silver);}
+.rank-item.r3{border:1px solid var(--bronze);}
+.rank-medal{font-size:1.2rem;width:26px;text-align:center;}
+.rank-name{font-weight:700;font-size:.85rem;flex:1;}
+.rank-pts{font-weight:700;font-size:.88rem;color:var(--accent);}
+
+.reset-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.reset-btn{background:linear-gradient(135deg,#3a0a14,#1a0508);border:1px solid var(--down);
+  color:var(--down);border-radius:7px;padding:4px 11px;font-weight:700;font-size:.7rem;
+  cursor:pointer;transition:all .2s;font-family:'Noto Sans KR';}
+.reset-btn:hover{background:var(--down);color:#fff;}
+
+.qr-url{background:var(--card2);border-radius:7px;padding:7px 9px;font-size:.65rem;
+  font-family:monospace;color:var(--accent);word-break:break-all;margin-top:7px;}
+.status-bar{padding:6px 20px;background:var(--card);border-top:1px solid var(--border);
+  display:flex;gap:16px;font-size:.7rem;color:var(--muted);}
+.status-bar b{color:var(--accent);}
+
+/* 오버레이 */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:500;}
+.ov-card{background:var(--card);border-radius:20px;padding:36px;text-align:center;max-width:480px;width:92%;}
+.ov-glow-up{box-shadow:0 0 60px rgba(0,255,136,.25),inset 0 0 30px rgba(0,255,136,.05);border:1.5px solid var(--up);}
+.ov-glow-dn{box-shadow:0 0 60px rgba(255,51,85,.25),inset 0 0 30px rgba(255,51,85,.05);border:1.5px solid var(--down);}
+.ov-emoji{font-size:3.8rem;margin-bottom:8px;}
+.ov-title{font-size:1.8rem;font-weight:900;font-family:'Gmarket Sans';margin-bottom:5px;}
+.ov-title.up{color:var(--up);}
+.ov-title.down{color:var(--down);}
+.ov-sub{color:var(--muted);margin-bottom:18px;font-size:.85rem;}
+.ov-stats{display:flex;gap:10px;justify-content:center;margin-bottom:18px;}
+.ov-stat{background:var(--card2);border-radius:9px;padding:9px 16px;}
+.ov-stat-val{font-size:1.25rem;font-weight:900;}
+.ov-stat-lbl{font-size:.68rem;color:var(--muted);}
+
+.final-ov{position:fixed;inset:0;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;z-index:600;}
+.final-card{background:var(--card);border-radius:22px;padding:42px;max-width:540px;width:92%;text-align:center;border:2px solid var(--gold);box-shadow:0 0 80px rgba(255,215,0,.2);}
+.final-title{font-size:2rem;font-weight:900;color:var(--gold);font-family:'Gmarket Sans';margin-bottom:26px;}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-bottom:18px;}
+.pod-item{text-align:center;}
+.pod-box{display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;font-size:1.9rem;}
+.pod-1 .pod-box{height:88px;width:108px;background:linear-gradient(180deg,#ffd70025,transparent);border:1px solid var(--gold);}
+.pod-2 .pod-box{height:62px;width:93px;background:linear-gradient(180deg,#c0c0c020,transparent);border:1px solid var(--silver);}
+.pod-3 .pod-box{height:44px;width:93px;background:linear-gradient(180deg,#cd7f3220,transparent);border:1px solid var(--bronze);}
+.pod-name{font-weight:700;font-size:.85rem;margin-top:6px;}
+.pod-score{font-size:.72rem;color:var(--muted);}
+
+/* STUDENT */
+#studentApp{display:none;flex-direction:column;min-height:100vh;}
+.join-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden;}
+.join-glow{position:absolute;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,255,204,.06) 0%,transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none;}
+.join-logo{font-family:'Gmarket Sans';font-size:1.75rem;font-weight:700;color:var(--accent);margin-bottom:3px;text-shadow:0 0 20px rgba(0,255,204,.4);}
+.join-tagline{font-family:'Gmarket Sans';font-size:.95rem;color:var(--accent2);margin-bottom:2px;}
+.join-by{font-size:.78rem;color:var(--muted);margin-bottom:26px;}
+.join-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px;width:100%;max-width:350px;box-shadow:0 0 40px rgba(0,255,204,.08);}
+.join-label{font-size:.8rem;color:var(--muted);margin-bottom:6px;}
+.join-input{width:100%;background:var(--card2);border:2px solid var(--border);color:var(--text);
+  padding:13px 15px;border-radius:12px;font-size:1.05rem;font-family:'Noto Sans KR';text-align:center;
+  margin-bottom:13px;transition:border-color .2s;}
+.join-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,255,204,.12);}
+.join-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#00b894);
+  color:#000;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;
+  font-family:'Noto Sans KR';transition:all .2s;}
+.join-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,255,204,.3);}
+.join-note{text-align:center;color:var(--muted);font-size:.75rem;margin-top:11px;}
+.join-note b{color:var(--accent);}
+
+.s-topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:11px 15px;background:rgba(6,10,20,.95);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:10;backdrop-filter:blur(8px);}
+.s-name-txt{font-weight:700;font-size:.86rem;}
+.s-pts-txt{font-size:.7rem;color:var(--muted);}
+.s-pts-txt b{color:var(--accent);}
+.s-rank-badge{background:var(--card2);border:1px solid var(--border);padding:4px 11px;border-radius:16px;font-size:.8rem;}
+
+.s-betting{display:none;flex-direction:column;flex:1;overflow-y:auto;}
+.s-news-sec{padding:14px 15px;}
+.s-stock-name{font-family:'Gmarket Sans';font-size:1.45rem;font-weight:700;color:var(--accent);
+  margin-bottom:7px;text-shadow:0 0 16px rgba(0,255,204,.3);}
+.s-news-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px;font-size:.86rem;line-height:1.7;}
+.s-news-tag{display:inline-block;background:#0a2040;color:var(--accent);font-size:.66rem;font-weight:700;padding:2px 8px;border-radius:4px;margin-bottom:7px;letter-spacing:.04em;}
+.s-timer-sec{padding:0 15px 12px;}
+.s-tbar{height:5px;border-radius:3px;background:var(--border);overflow:hidden;margin-bottom:3px;}
+.s-tfill{height:100%;border-radius:3px;background:var(--accent);transition:width .5s linear,background .3s;}
+.s-tfill.urgent{background:var(--down);animation:stpulse .5s infinite;}
+@keyframes stpulse{0%,100%{opacity:1}50%{opacity:.5}}
+.s-ttxt{font-size:.72rem;color:var(--muted);text-align:center;}
+
+.s-bet-sec{padding:0 15px 20px;}
+.comm-wrap{margin-bottom:14px;}
+.comm-labels{display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:4px;}
+.comm-bar{height:7px;border-radius:4px;background:var(--border);overflow:hidden;display:flex;}
+.c-up{background:var(--up);transition:width .4s;}
+.c-dn{background:var(--down);transition:width .4s;}
+
+/* 배율 */
+.mult-title{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+.mult-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px;}
+.mult-btn{padding:12px 4px;border-radius:10px;border:2px solid var(--border);
+  background:var(--card2);color:var(--text);font-family:'Gmarket Sans';font-size:.85rem;
+  font-weight:700;cursor:pointer;transition:all .18s;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.mult-btn small{font-size:.58rem;font-family:'Noto Sans KR';}
+.mult-btn:hover{transform:translateY(-2px);}
+.mx1{border-color:var(--accent)!important;background:#051f1a!important;color:var(--accent)!important;}
+.mx2{border-color:var(--x2)!important;background:#1a1040!important;color:var(--x2)!important;}
+.mx5{border-color:var(--x5)!important;background:#1a0820!important;color:var(--x5)!important;}
+.mx10{border-color:var(--x10)!important;background:#200a00!important;color:var(--x10)!important;}
+
+.amt-title{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+.preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:9px;}
+.preset-btn{padding:9px 4px;background:var(--card2);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;font-size:.75rem;font-weight:700;cursor:pointer;
+  transition:all .15s;font-family:'Noto Sans KR';}
+.preset-btn.sel{background:#061f1a;border-color:var(--accent);color:var(--accent);}
+.amt-wrap{display:flex;align-items:center;gap:7px;margin-bottom:13px;}
+.amt-input{flex:1;background:var(--card2);border:1px solid var(--border);color:var(--text);
+  padding:10px 11px;border-radius:9px;font-size:.93rem;font-family:'Noto Sans KR';text-align:center;font-weight:700;}
+.amt-input:focus{outline:none;border-color:var(--accent);}
+
+.expected-box{background:var(--card2);border-radius:9px;padding:10px 13px;
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);}
+.exp-val{font-weight:700;font-size:.98rem;}
+.exp-val.pos{color:var(--up);}
+.exp-val.x2c{color:var(--x2);}
+.exp-val.x5c{color:var(--x5);}
+.exp-val.x10c{color:var(--x10);}
+
+.dir-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.dir-btn{padding:18px 8px;border-radius:13px;border:2px solid var(--border);font-family:'Gmarket Sans';
+  font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;background:var(--card2);
+  display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--text);}
+.dir-btn .di{font-size:1.7rem;}
+.up-btn.sel,.up-btn:hover{background:#052e1a!important;border-color:var(--up)!important;color:var(--up)!important;box-shadow:0 0 20px rgba(0,255,136,.15);}
+.dn-btn.sel,.dn-btn:hover{background:#2e0512!important;border-color:var(--down)!important;color:var(--down)!important;box-shadow:0 0 20px rgba(255,51,85,.15);}
+
+.submit-btn{width:100%;padding:16px;border-radius:13px;border:none;font-family:'Gmarket Sans';
+  font-size:1.05rem;font-weight:700;cursor:pointer;transition:all .2s;
+  background:linear-gradient(135deg,var(--accent),#00b894);color:#000;margin-bottom:14px;}
+.submit-btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+.submit-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,255,204,.3);}
+
+.submitted-box{background:#052e1a;border:1px solid var(--up);border-radius:12px;
+  padding:13px;text-align:center;color:var(--up);font-weight:700;margin-bottom:11px;font-size:.86rem;}
+.my-bet-row{background:var(--card2);border-radius:9px;padding:10px 13px;
+  display:flex;justify-content:space-between;align-items:center;font-size:.81rem;margin-bottom:10px;gap:8px;}
+.mbd{font-weight:700;}
+.mbd.up{color:var(--up);}
+.mbd.down{color:var(--down);}
+.mb-badge{font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:4px;}
+.mbx1{background:#051f1a;color:var(--accent);}
+.mbx2{background:#1a1040;color:var(--x2);}
+.mbx5{background:#1a0820;color:var(--x5);}
+.mbx10{background:#200a00;color:var(--x10);}
+
+.s-center{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;}
+.s-big-icon{font-size:4rem;margin-bottom:13px;}
+.s-ctitle{font-size:1.3rem;font-weight:700;margin-bottom:6px;}
+.s-csub{color:var(--muted);font-size:.86rem;}
+@keyframes sbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+.res-change{font-size:2.6rem;font-weight:900;font-family:'Gmarket Sans';margin-bottom:13px;}
+@keyframes scaleIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.res-change{animation:scaleIn .4s cubic-bezier(.34,1.56,.64,1);}
+.res-change.up{color:var(--up);text-shadow:0 0 24px rgba(0,255,136,.5);}
+.res-change.down{color:var(--down);text-shadow:0 0 24px rgba(255,51,85,.5);}
+.res-gain-box{background:var(--card);border-radius:14px;padding:18px 26px;margin-bottom:13px;border:1px solid var(--border);}
+.res-gain-val{font-size:1.85rem;font-weight:900;margin-bottom:3px;animation:scaleIn .5s .1s cubic-bezier(.34,1.56,.64,1) both;}
+.res-gain-val.pos{color:var(--up);}
+.res-gain-val.neg{color:var(--down);}
+.res-gain-lbl{font-size:.74rem;color:var(--muted);}
+.res-total{color:var(--muted);font-size:.86rem;}
+.res-total b{color:var(--accent);}
+
+.final-rank-icon{font-size:4.2rem;margin-bottom:9px;animation:sbounce 1s ease infinite;}
+.final-rank-txt{font-size:1.45rem;font-weight:900;color:var(--gold);font-family:'Gmarket Sans';margin-bottom:7px;}
+.final-pts{font-size:2.2rem;font-weight:900;color:var(--accent);font-family:'Gmarket Sans';}
+</style>
+</head>
+<body>
+<canvas id="fxCanvas"></canvas>
+
+<!-- TEACHER -->
+<div id="teacherApp">
+  <div class="ov" id="resultOv">
+    <div class="ov-card" id="resultCard">
+      <div class="ov-emoji" id="ovEmoji"></div>
+      <div class="ov-title" id="ovTitle"></div>
+      <div class="ov-sub" id="ovSub"></div>
+      <div class="ov-stats">
+        <div class="ov-stat"><div class="ov-stat-val" id="ovUp">-</div><div class="ov-stat-lbl">📈 상승</div></div>
+        <div class="ov-stat"><div class="ov-stat-val" id="ovDown">-</div><div class="ov-stat-lbl">📉 하락</div></div>
+        <div class="ov-stat"><div class="ov-stat-val" id="ovCorrect">-</div><div class="ov-stat-lbl">✅ 정답</div></div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="closeResult()">다음 라운드 →</button>
+    </div>
+  </div>
+  <div class="final-ov" id="finalOv">
+    <div class="final-card">
+      <div class="final-title">🏆 최종 순위 🏆</div>
+      <div class="podium" id="finalPodium"></div>
+      <button class="btn btn-secondary" style="margin-top:13px" onclick="document.getElementById('finalOv').style.display='none'">닫기</button>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <div class="logo">📈 너넨 잘 할 것 같아? 얼마나 잘하나 보자.</div>
+      <div class="logo-by">-하은쌤- &nbsp;<span style="color:var(--muted);font-size:.67rem">교사 패널</span></div>
+    </div>
+    <div class="h-badges">
+      <div class="badge">접속 <b id="playerCount">0</b>명</div>
+      <div class="badge">라운드 <b id="roundBadge">-</b></div>
+      <div class="live-dot"></div>
+    </div>
+  </header>
+
+  <div class="t-main">
+    <div style="display:flex;flex-direction:column;gap:13px;">
+      <div class="panel">
+        <div class="ptitle">📋 시나리오 목록</div>
+        <div class="phdots" id="phaseDots"></div>
+        <div class="sc-list" id="scList"><div style="text-align:center;color:var(--muted);font-size:.8rem;padding:14px">아래에서 시나리오를 추가하세요</div></div>
+        <div style="border-top:1px solid var(--border);padding-top:13px;">
+          <div class="ptitle">➕ 시나리오 추가</div>
+          <div class="add-form">
+            <input id="fName" placeholder="종목명 (예: 삼성전자)" />
+            <textarea id="fDesc" placeholder="뉴스/상황 설명..."></textarea>
+            <div class="add-row">
+              <div>
+                <span class="add-lbl">정답</span>
+                <select id="fAnswer"><option value="up">📈 상승</option><option value="down">📉 하락</option></select>
+              </div>
+              <div>
+                <span class="add-lbl">변동률</span>
+                <input id="fChange" placeholder="+5%" />
+              </div>
+            </div>
+            <div style="display:flex;gap:7px;">
+              <button class="btn btn-primary" style="flex:1" onclick="addScenario()">추가</button>
+              <button class="btn btn-secondary" onclick="clearForm()">초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ptitle">🎮 게임 진행</div>
+        <div class="round-display">
+          <div class="round-lbl">현재 라운드</div>
+          <div class="round-ttl" id="roundTitle">시나리오를 선택하세요</div>
+          <div class="round-dsc" id="roundDesc">왼쪽 목록에서 시나리오를 클릭하세요</div>
+        </div>
+        <div class="timer-block">
+          <div>
+            <div style="font-size:.68rem;color:var(--muted);margin-bottom:1px">베팅 시간</div>
+            <div class="tval" id="timerVal">30</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-secondary" onclick="setTimer(30)">30초</button>
+            <button class="btn btn-secondary" onclick="setTimer(60)">60초</button>
+          </div>
+        </div>
+        <div class="bet-stat">
+          <div style="font-size:.75rem;color:var(--muted);margin-bottom:5px">실시간 베팅 현황</div>
+          <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-bottom:4px;">
+            <span style="color:var(--up);font-weight:700">📈 <span id="upPct">50</span>%</span>
+            <span style="color:var(--down);font-weight:700">📉 <span id="dnPct">50</span>%</span>
+          </div>
+          <div class="bet-bar"><div class="bar-up" id="barUp" style="width:50%"></div><div class="bar-dn" id="barDn" style="width:50%"></div></div>
+          <div class="bet-counts" style="margin-top:4px;"><span id="upCnt">0명</span><span id="dnCnt">0명</span></div>
+          <div style="text-align:center;font-size:.71rem;color:var(--muted);margin-top:3px">총 베팅: <b style="color:var(--accent)" id="totalPts">0</b>P</div>
+        </div>
+        <div style="display:flex;gap:7px;margin-bottom:9px;">
+          <button class="btn btn-primary btn-lg" id="startBtn" onclick="startRound()" style="flex:2" disabled>▶ 베팅 시작</button>
+          <button class="btn btn-secondary" id="pauseBtn" onclick="pauseTimer()" style="flex:1" disabled>일시정지</button>
+        </div>
+        <div class="reveal-box">
+          <p>타이머 종료 후 정답을 공개하세요</p>
+          <button class="btn btn-warning btn-lg" id="revealBtn" onclick="revealAnswer()" disabled>🎯 정답 공개!</button>
+        </div>
+        <div style="margin-top:9px;">
+          <button class="btn btn-danger btn-lg" onclick="showFinal()">🏆 최종 순위 발표</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:13px;">
+      <div class="panel">
+        <div class="reset-row">
+          <span class="ptitle" style="margin-bottom:0">🏆 실시간 순위</span>
+          <button class="reset-btn" onclick="resetAll()">🔄 전체 초기화</button>
+        </div>
+        <div class="rank-list" id="rankList"><div style="text-align:center;color:var(--muted);font-size:.8rem;padding:16px">학생이 접속하면 표시됩니다</div></div>
+      </div>
+      <div class="panel">
+        <div class="ptitle">📱 학생 접속</div>
+        <div style="text-align:center;padding:10px;">
+          <div id="qrImg" style="margin:0 auto 9px;width:125px;height:125px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.66rem;color:#333;padding:5px;text-align:center;">QR 로딩 중...</div>
+          <div class="qr-url" id="studentLink">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <span>상태: <b id="gameStatus">대기중</b></span>
+    <span>라운드: <b id="statusRound">0/0</b></span>
+    <span>접속: <b id="statusPlayers">0</b>명</span>
+  </div>
+</div>
+
+<!-- STUDENT -->
+<div id="studentApp">
+  <div class="join-screen" id="joinScreen">
+    <div class="join-glow"></div>
+    <div class="join-logo">📈 너넨 잘 할 것 같아?</div>
+    <div class="join-tagline">얼마나 잘하나 보자.</div>
+    <div class="join-by">-하은쌤-</div>
+    <div class="join-card">
+      <div class="join-label">내 이름을 입력하세요</div>
+      <input class="join-input" id="sNameInput" placeholder="예: 홍길동" maxlength="8" onkeydown="if(event.key==='Enter')joinGame()" />
+      <button class="join-btn" onclick="joinGame()">참여하기 🚀</button>
+      <div class="join-note">참여 시 초기 자본금 <b>10,000,000P</b> 지급!</div>
+    </div>
+  </div>
+
+  <div id="sGameScreen" style="display:none;flex-direction:column;flex:1;">
+    <div class="s-topbar">
+      <div>
+        <div class="s-name-txt" id="sTopName">-</div>
+        <div class="s-pts-txt">보유: <b id="sTopPts">10,000,000</b>P</div>
+      </div>
+      <div style="font-size:.75rem;color:var(--muted)">라운드 <b id="sRoundNum" style="color:var(--accent)">-</b></div>
+      <div class="s-rank-badge" id="sRankBadge">-위</div>
+    </div>
+
+    <div class="s-betting" id="sBetting">
+      <div class="s-news-sec">
+        <div class="s-stock-name" id="sStockName">-</div>
+        <div class="s-news-card"><div class="s-news-tag">📰 뉴스 정보</div><div id="sNewsDesc">-</div></div>
+      </div>
+      <div class="s-timer-sec">
+        <div class="s-tbar"><div class="s-tfill" id="sTimerFill" style="width:100%"></div></div>
+        <div class="s-ttxt"><b id="sTimerTxt">-</b>초 남음</div>
+      </div>
+      <div class="s-bet-sec">
+        <div class="comm-wrap">
+          <div class="comm-labels">
+            <span style="color:var(--up);font-weight:700">📈 <span id="sUpPct">50</span>%</span>
+            <span style="color:var(--down);font-weight:700">📉 <span id="sDnPct">50</span>%</span>
+          </div>
+          <div class="comm-bar"><div class="c-up" id="sCommUp" style="width:50%"></div><div class="c-dn" id="sCommDn" style="width:50%"></div></div>
+        </div>
+
+        <div id="sSubmittedBox" style="display:none">
+          <div class="submitted-box">✅ 베팅 완료! 두근두근... 💓</div>
+          <div class="my-bet-row">
+            <span>내 베팅</span>
+            <span class="mbd" id="sMyBetDir">-</span>
+            <span id="sMyBetAmt">-</span>
+            <span id="sMyBetMult">-</span>
+          </div>
+        </div>
+
+        <div id="sBetForm">
+          <div class="mult-title">🎰 배율 선택</div>
+          <div class="mult-grid">
+            <button class="mult-btn mx1" id="mBtn1" onclick="selMult(1,this)">X1<small style="color:var(--accent)">안전</small></button>
+            <button class="mult-btn" id="mBtn2" onclick="selMult(2,this)">X2<small style="color:var(--x2)">도전!</small></button>
+            <button class="mult-btn" id="mBtn5" onclick="selMult(5,this)">X5<small style="color:var(--x5)">위험!</small></button>
+            <button class="mult-btn" id="mBtn10" onclick="selMult(10,this)">X10<small style="color:var(--x10)">🔥미쳤다</small></button>
+          </div>
+          <div class="amt-title">💰 베팅 금액</div>
+          <div class="preset-grid">
+            <button class="preset-btn" onclick="setAmt(100000,this)">10만</button>
+            <button class="preset-btn" onclick="setAmt(500000,this)">50만</button>
+            <button class="preset-btn" onclick="setAmt(1000000,this)">100만</button>
+            <button class="preset-btn" onclick="setAmt(3000000,this)">300만</button>
+          </div>
+          <div class="amt-wrap">
+            <input class="amt-input" type="number" id="sAmtInput" placeholder="직접 입력 (P)" min="10000" oninput="clearPresets();updateExpected();" />
+            <span style="color:var(--muted);font-size:.8rem">P</span>
+          </div>
+          <div class="expected-box">
+            <span>맞히면 예상 수익</span>
+            <span class="exp-val" id="expectedVal" style="color:var(--muted)">-</span>
+          </div>
+          <div class="dir-btns">
+            <button class="dir-btn up-btn" id="sDirUp" onclick="selDir('up')"><span class="di">📈</span><span>오른다!</span></button>
+            <button class="dir-btn dn-btn" id="sDirDn" onclick="selDir('down')"><span class="di">📉</span><span>내린다!</span></button>
+          </div>
+          <button class="submit-btn" id="sSubmitBtn" onclick="submitBet()" disabled>베팅하기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="s-center" id="sWait">
+      <div class="s-big-icon" style="animation:sbounce 2s infinite">⏳</div>
+      <div class="s-ctitle">선생님을 기다리는 중...</div>
+      <div class="s-csub">곧 새로운 주식 정보가 공개됩니다!</div>
+    </div>
+    <div class="s-center" id="sStopped">
+      <div class="s-big-icon" style="animation:sbounce 1.5s infinite">🔒</div>
+      <div class="s-ctitle">베팅 마감!</div>
+      <div class="s-csub">잠시 후 결과가 공개됩니다...<br>두근두근 💓</div>
+    </div>
+    <div class="s-center" id="sResult">
+      <div class="s-big-icon" id="sResEmoji" style="font-size:5rem;animation:sbounce 1s infinite">📈</div>
+      <div class="s-ctitle" id="sResVerdict" style="font-size:1.6rem;font-family:'Gmarket Sans'"></div>
+      <div class="res-change" id="sResChange"></div>
+      <div class="res-gain-box">
+        <div class="res-gain-val" id="sResGainVal"></div>
+        <div class="res-gain-lbl" id="sResGainLbl"></div>
+      </div>
+      <div class="res-total">현재 보유: <b id="sResTotal">-</b>P</div>
+    </div>
+    <div class="s-center" id="sFinal">
+      <div class="final-rank-icon" id="sFinalIcon">🏆</div>
+      <div class="final-rank-txt" id="sFinalRank">게임 종료!</div>
+      <div class="final-pts" id="sFinalPts">-P</div>
+      <div style="color:var(--muted);margin-top:9px;font-size:.85rem">최종 성적</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CANVAS FX ──
+const canvas = document.getElementById('fxCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [], fxRaf = null;
+
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+function spawnConfetti(count=120, cols=null){
+  const c=cols||['#00ffcc','#ffd700','#f59e0b','#00ff88','#a78bfa','#f472b6'];
+  for(let i=0;i<count;i++) particles.push({
+    x:Math.random()*canvas.width, y:-20,
+    vx:(Math.random()-.5)*7, vy:Math.random()*4+2,
+    size:Math.random()*11+4, color:c[Math.floor(Math.random()*c.length)],
+    rot:Math.random()*360, rotV:(Math.random()-.5)*9,
+    type:'conf', life:1, decay:.005+Math.random()*.004
+  });
+  runFx();
+}
+
+function spawnCrash(count=110){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2, sp=Math.random()*9+3;
+    particles.push({
+      x:canvas.width/2+(Math.random()-.5)*300, y:canvas.height/2+(Math.random()-.5)*150,
+      vx:Math.cos(a)*sp*.6, vy:Math.sin(a)*sp+4,
+      size:Math.random()*9+3, color:['#ff3355','#ff6688','#cc0022','#ff0044','#ff8800'][Math.floor(Math.random()*5)],
+      rot:0, rotV:(Math.random()-.5)*14,
+      type:'crash', life:1, decay:.009+Math.random()*.007
+    });
+  }
+  flashScreen('rgba(255,30,60,.22)', 350); runFx();
+}
+
+function spawnMegaWin(){
+  spawnConfetti(220,['#ffd700','#ffa500','#fff700','#ffcc00','#ff6600','#ffffff']);
+  flashScreen('rgba(255,215,0,.18)', 500);
+}
+
+function flashScreen(color, dur){
+  const d=document.createElement('div');
+  d.style.cssText=`position:fixed;inset:0;background:${color};pointer-events:none;z-index:9998;transition:opacity ${dur}ms`;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>{ d.style.opacity='0'; });
+  setTimeout(()=>d.remove(), dur+80);
+}
+
+function runFx(){
+  if(fxRaf) return;
+  function loop(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles=particles.filter(p=>p.life>0);
+    for(const p of particles){
+      ctx.save(); ctx.globalAlpha=p.life;
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color;
+      if(p.type==='conf'){ ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); }
+      else{ ctx.beginPath(); ctx.arc(0,0,p.size/2,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+      p.x+=p.vx; p.y+=p.vy;
+      p.vy+=p.type==='conf'?.11:.22;
+      p.rot+=p.rotV; p.life-=p.decay;
+    }
+    if(particles.length>0) fxRaf=requestAnimationFrame(loop);
+    else{ fxRaf=null; ctx.clearRect(0,0,canvas.width,canvas.height); }
+  }
+  fxRaf=requestAnimationFrame(loop);
+}
+
+// ── FIREBASE ──
+const IS_TEACHER = location.search.includes('mode=teacher');
+let db, gameRef, playersRef, betsRef;
+const SEED = 10000000;
+
+function initDB(){
+  if(FIREBASE_CONFIG.apiKey.startsWith('여기에')){
+    document.body.insertAdjacentHTML('afterbegin',
+      '<div style="background:#3a0a14;border:1px solid #ff3355;color:#fca5a5;padding:13px 20px;font-size:.83rem;line-height:1.7">⚠️ <b>Firebase 설정 필요!</b> HTML 상단 FIREBASE_CONFIG에 본인 Firebase 정보를 입력 후 Netlify에 다시 올려주세요.</div>');
+    return false;
+  }
+  try{
+    const app=firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.database(app);
+    gameRef=db.ref('game'); playersRef=db.ref('players'); betsRef=db.ref('bets');
+    return true;
+  }catch(e){ alert('Firebase 연결 실패: '+e.message); return false; }
+}
+
+// ══════════ TEACHER ══════════
+let scenarios=[], curIdx=-1, curScenario=null;
+let timerSec=30, timerLeft=30, timerIv=null;
+let gamePhase='idle', betsData={}, playersData={};
+
+function teacherInit(){
+  document.getElementById('teacherApp').style.display='flex';
+  if(!initDB()) return;
+  gameRef.set({status:'idle',round:0,total:0,scenario:null});
+  listenTeacher(); setupQR();
+}
+
+function setupQR(){
+  const url=location.origin+location.pathname;
+  document.getElementById('studentLink').textContent=url;
+  document.getElementById('qrImg').innerHTML=
+    `<img src="https://api.qrserver.com/v1/create-qr-code/?size=125x125&data=${encodeURIComponent(url)}" style="width:125px;height:125px;border-radius:6px">`;
+}
+
+function renderScenarios(){
+  const list=document.getElementById('scList');
+  const dots=document.getElementById('phaseDots');
+  document.getElementById('statusRound').textContent=`${curIdx+1}/${scenarios.length}`;
+  if(!scenarios.length){
+    list.innerHTML='<div style="text-align:center;color:var(--muted);font-size:.8rem;padding:14px">시나리오를 추가하세요</div>';
+    dots.innerHTML=''; return;
+  }
+  list.innerHTML=scenarios.map((s,i)=>`
+    <div class="sc-item ${i===curIdx?'active':''} ${i<curIdx?'done':''}" onclick="selectScenario(${i})">
+      <div class="sc-num">${i+1}</div>
+      <div class="sc-info"><div class="sc-name">${s.name}</div><div class="sc-desc">${s.desc.substring(0,52)}...</div></div>
+      <span class="sc-tag ${s.answer}">${s.answer==='up'?'📈':'📉'} ${s.change}</span>
+      <button class="sc-del" onclick="event.stopPropagation();delScenario(${i})">🗑️</button>
+    </div>`).join('');
+  dots.innerHTML=scenarios.map((_,i)=>
+    `<div class="phdot ${i<curIdx?'done':''} ${i===curIdx?'active':''}"></div>`).join('');
+}
+
+function addScenario(){
+  const name=document.getElementById('fName').value.trim();
+  const desc=document.getElementById('fDesc').value.trim();
+  const answer=document.getElementById('fAnswer').value;
+  const change=document.getElementById('fChange').value.trim()||(answer==='up'?'+5%':'-5%');
+  if(!name||!desc){alert('종목명과 설명을 입력해주세요');return;}
+  scenarios.push({name,desc,answer,change}); clearForm(); renderScenarios();
+}
+
+function delScenario(i){
+  if(i===curIdx&&gamePhase==='betting'){alert('진행 중인 라운드는 삭제 불가');return;}
+  if(!confirm(`"${scenarios[i].name}" 삭제할까요?`))return;
+  scenarios.splice(i,1); if(curIdx>=scenarios.length) curIdx=scenarios.length-1; renderScenarios();
+}
+
+function clearForm(){ ['fName','fDesc','fChange'].forEach(id=>document.getElementById(id).value=''); }
+
+function selectScenario(i){
+  if(gamePhase==='betting'){alert('베팅 중에는 변경 불가');return;}
+  curIdx=i; curScenario=scenarios[i];
+  document.getElementById('roundTitle').textContent='📊 '+curScenario.name;
+  document.getElementById('roundDesc').textContent=curScenario.desc;
+  document.getElementById('roundBadge').textContent=`${i+1}/${scenarios.length}`;
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('revealBtn').disabled=true;
+  renderScenarios(); resetBetUI();
+  gameRef.update({scenario:curScenario,round:i+1,total:scenarios.length,status:'ready'});
+}
+
+function startRound(){
+  if(!curScenario){alert('시나리오를 선택하세요');return;}
+  gamePhase='betting'; timerLeft=timerSec;
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('pauseBtn').disabled=false;
+  document.getElementById('revealBtn').disabled=false;
+  if(betsRef) betsRef.remove();
+  gameRef.update({status:'betting',timerTotal:timerSec,timerStart:Date.now()});
+  document.getElementById('gameStatus').textContent='베팅 중';
+  timerIv=setInterval(()=>{ timerLeft--; updateTval(); if(timerLeft<=0){clearInterval(timerIv);timerIv=null;autoStop();} },1000);
+}
+
+function pauseTimer(){
+  if(timerIv){ clearInterval(timerIv);timerIv=null; document.getElementById('pauseBtn').textContent='재개'; gameRef.update({status:'paused'}); }
+  else{ timerIv=setInterval(()=>{ timerLeft--;updateTval();if(timerLeft<=0){clearInterval(timerIv);timerIv=null;autoStop();} },1000); document.getElementById('pauseBtn').textContent='일시정지'; gameRef.update({status:'betting'}); }
+}
+
+function autoStop(){ gamePhase='stopped'; gameRef.update({status:'stopped'}); document.getElementById('gameStatus').textContent='베팅 종료'; document.getElementById('pauseBtn').disabled=true; }
+
+function updateTval(){ const el=document.getElementById('timerVal'); el.textContent=timerLeft; el.className='tval'+(timerLeft<=10?' urgent':''); gameRef.update({timerRemaining:timerLeft}); }
+function setTimer(s){ timerSec=s;timerLeft=s;document.getElementById('timerVal').textContent=s; }
+
+function resetBetUI(){
+  betsData={};
+  document.getElementById('barUp').style.width='50%'; document.getElementById('barDn').style.width='50%';
+  document.getElementById('upPct').textContent='50'; document.getElementById('dnPct').textContent='50';
+  document.getElementById('upCnt').textContent='0명'; document.getElementById('dnCnt').textContent='0명';
+  document.getElementById('totalPts').textContent='0';
+}
+
+function updateBetUI(){
+  let up=0,dn=0,uP=0,dP=0;
+  Object.values(betsData).forEach(b=>{ if(b.direction==='up'){up++;uP+=b.amount;}else{dn++;dP+=b.amount;} });
+  const tot=up+dn; const upP=tot?Math.round(up/tot*100):50;
+  document.getElementById('upPct').textContent=upP; document.getElementById('dnPct').textContent=100-upP;
+  document.getElementById('barUp').style.width=upP+'%'; document.getElementById('barDn').style.width=(100-upP)+'%';
+  document.getElementById('upCnt').textContent=up+'명'; document.getElementById('dnCnt').textContent=dn+'명';
+  document.getElementById('totalPts').textContent=(uP+dP).toLocaleString();
+}
+
+function revealAnswer(){
+  clearInterval(timerIv);timerIv=null; gamePhase='reveal';
+  const ans=curScenario.answer, chg=curScenario.change;
+  let upC=0,dnC=0,correct=0;
+  const updates={};
+  Object.entries(betsData).forEach(([uid,bet])=>{
+    const won=bet.direction===ans;
+    const m=bet.multiplier||1;
+    const gain=won?Math.round(bet.amount*(m-1)):-bet.amount;
+    updates[`players/${uid}/points`]=(playersData[uid]?.points??SEED)+gain;
+    if(bet.direction==='up')upC++;else dnC++;
+    if(won)correct++;
+  });
+  if(db&&Object.keys(updates).length) db.ref().update(updates);
+
+  const card=document.getElementById('resultCard');
+  card.className='ov-card '+(ans==='up'?'ov-glow-up':'ov-glow-dn');
+  document.getElementById('ovEmoji').textContent=ans==='up'?'🚀':'💥';
+  document.getElementById('ovTitle').textContent=ans==='up'?`주가 상승! ${chg}`:`주가 하락! ${chg}`;
+  document.getElementById('ovTitle').className='ov-title '+ans;
+  document.getElementById('ovSub').textContent=`${curScenario.name} 주가 ${chg} 변동`;
+  document.getElementById('ovUp').textContent=upC+'명';
+  document.getElementById('ovDown').textContent=dnC+'명';
+  document.getElementById('ovCorrect').textContent=correct+'명';
+  document.getElementById('resultOv').style.display='flex';
+  if(ans==='up') spawnConfetti(160); else spawnCrash(120);
+  gameRef.update({status:'reveal',answer:ans,change:chg});
+}
+
+function closeResult(){
+  document.getElementById('resultOv').style.display='none';
+  gamePhase='idle';
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('pauseBtn').disabled=true;
+  document.getElementById('pauseBtn').textContent='일시정지';
+  timerLeft=timerSec; updateTval();
+  if(curIdx<scenarios.length-1) selectScenario(curIdx+1);
+}
+
+function showFinal(){
+  const sorted=Object.entries(playersData).sort((a,b)=>(b[1].points??SEED)-(a[1].points??SEED)).slice(0,3);
+  const medals=['🥇','🥈','🥉'],colors=['var(--gold)','var(--silver)','var(--bronze)'],cls=['pod-1','pod-2','pod-3'],ord=[1,0,2];
+  document.getElementById('finalPodium').innerHTML=[ord[1],ord[0],ord[2]].map(i=>{
+    const p=sorted[i];if(!p)return'';
+    return `<div class="pod-item ${cls[i]}"><div class="pod-box">${medals[i]}</div><div class="pod-name" style="color:${colors[i]}">${p[1].name||'학생'}</div><div class="pod-score">${(p[1].points??SEED).toLocaleString()}P</div></div>`;
+  }).join('');
+  document.getElementById('finalOv').style.display='flex';
+  spawnMegaWin();
+  gameRef.update({status:'final'});
+}
+
+function resetAll(){
+  if(!confirm('⚠️ 모든 참가자 기록과 순위를 초기화할까요?\n되돌릴 수 없습니다!'))return;
+  playersRef.remove(); betsRef.remove();
+  curIdx=-1; curScenario=null; gamePhase='idle';
+  document.getElementById('roundTitle').textContent='시나리오를 선택하세요';
+  document.getElementById('roundDesc').textContent='왼쪽 목록에서 시나리오를 클릭하세요';
+  document.getElementById('roundBadge').textContent='-';
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('revealBtn').disabled=true;
+  timerLeft=timerSec; updateTval(); resetBetUI(); renderScenarios();
+  gameRef.set({status:'idle',round:0,total:0,scenario:null});
+}
+
+function listenTeacher(){
+  playersRef.on('value',snap=>{
+    playersData=snap.val()||{};
+    const cnt=Object.keys(playersData).length;
+    document.getElementById('playerCount').textContent=cnt;
+    document.getElementById('statusPlayers').textContent=cnt;
+    renderRankList();
+  });
+  betsRef.on('value',snap=>{ betsData=snap.val()||{}; updateBetUI(); });
+}
+
+function renderRankList(){
+  const sorted=Object.entries(playersData).sort((a,b)=>(b[1].points??SEED)-(a[1].points??SEED));
+  if(!sorted.length){ document.getElementById('rankList').innerHTML='<div style="text-align:center;color:var(--muted);font-size:.8rem;padding:16px">학생이 접속하면 표시됩니다</div>'; return; }
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('rankList').innerHTML=sorted.slice(0,10).map(([,p],i)=>`
+    <div class="rank-item ${i===0?'r1':i===1?'r2':i===2?'r3':''}">
+      <div class="rank-medal">${i<3?medals[i]:(i+1)+'위'}</div>
+      <div class="rank-name">${p.name||'학생'}</div>
+      <div class="rank-pts">${(p.points??SEED).toLocaleString()}P</div>
+    </div>`).join('');
+}
+
+// ══════════ STUDENT ══════════
+let sUid=null,sName='',sPoints=SEED,sMyBet=null,sCurStatus='idle';
+let sTimerTotal=30,sTimerStart=0,sRaf=null;
+let sDirSel=null,sMultSel=1;
+
+function studentInit(){ document.getElementById('studentApp').style.display='flex'; if(!initDB())return; }
+
+function joinGame(){
+  const name=document.getElementById('sNameInput').value.trim();
+  if(!name){alert('이름을 입력해주세요!');return;}
+  if(!db){alert('서버 연결 안됨. 선생님께 문의!');return;}
+  sName=name; sUid='u_'+Math.random().toString(36).slice(2,10); sPoints=SEED;
+  playersRef.child(sUid).set({name:sName,points:sPoints,joinedAt:Date.now()});
+  document.getElementById('joinScreen').style.display='none';
+  document.getElementById('sGameScreen').style.display='flex';
+  document.getElementById('sTopName').textContent=sName;
+  document.getElementById('sTopPts').textContent=sPoints.toLocaleString();
+  listenStudent();
+}
+
+function listenStudent(){
+  gameRef.on('value',snap=>{ const g=snap.val(); if(g) handleGameState(g); });
+  betsRef.on('value',snap=>{ updateCommBar(snap.val()||{}); });
+  playersRef.child(sUid).child('points').on('value',snap=>{
+    if(snap.val()!==null){ sPoints=snap.val(); document.getElementById('sTopPts').textContent=sPoints.toLocaleString(); }
+  });
+  playersRef.on('value',snap=>{
+    const all=snap.val()||{};
+    const sorted=Object.entries(all).sort((a,b)=>(b[1].points??SEED)-(a[1].points??SEED));
+    const myR=sorted.findIndex(([uid])=>uid===sUid)+1;
+    if(myR>0){ const m=['🥇','🥈','🥉']; document.getElementById('sRankBadge').textContent=myR<=3?m[myR-1]:myR+'위'; }
+  });
+}
+
+function handleGameState(g){
+  sCurStatus=g.status;
+  if(g.round) document.getElementById('sRoundNum').textContent=`${g.round}/${g.total||'-'}`;
+  hideSPhases();
+  if(g.status==='betting'){ sTimerTotal=g.timerTotal||30; sTimerStart=g.timerStart||Date.now(); showBetting(g); }
+  else if(g.status==='paused'){ showBetting(g); }
+  else if(g.status==='stopped'){ document.getElementById('sStopped').style.display='flex'; }
+  else if(g.status==='reveal'){ showStudentResult(g); }
+  else if(g.status==='final'){ showStudentFinal(); }
+  else{ document.getElementById('sWait').style.display='flex'; }
+}
+
+function hideSPhases(){ ['sBetting','sWait','sStopped','sResult','sFinal'].forEach(id=>document.getElementById(id).style.display='none'); }
+
+function showBetting(g){
+  document.getElementById('sBetting').style.display='flex';
+  if(g.scenario){ document.getElementById('sStockName').textContent='📊 '+g.scenario.name; document.getElementById('sNewsDesc').textContent=g.scenario.desc; }
+  if(sRaf){cancelAnimationFrame(sRaf);sRaf=null;} animTimer();
+  if(sMyBet){
+    document.getElementById('sBetForm').style.display='none';
+    document.getElementById('sSubmittedBox').style.display='block';
+    document.getElementById('sMyBetDir').textContent=sMyBet.direction==='up'?'📈 상승':'📉 하락';
+    document.getElementById('sMyBetDir').className='mbd '+sMyBet.direction;
+    document.getElementById('sMyBetAmt').textContent=sMyBet.amount.toLocaleString()+'P';
+    const mc={1:'mbx1',2:'mbx2',5:'mbx5',10:'mbx10'};
+    document.getElementById('sMyBetMult').innerHTML=`<span class="mb-badge ${mc[sMyBet.multiplier||1]}">X${sMyBet.multiplier||1}</span>`;
+  } else {
+    document.getElementById('sBetForm').style.display='block';
+    document.getElementById('sSubmittedBox').style.display='none';
+  }
+}
+
+function animTimer(){
+  const elapsed=(Date.now()-sTimerStart)/1000;
+  const rem=Math.max(0,sTimerTotal-elapsed);
+  const pct=rem/sTimerTotal*100;
+  const fill=document.getElementById('sTimerFill');
+  if(fill){ fill.style.width=pct+'%'; fill.className='s-tfill'+(rem<=10?' urgent':''); }
+  const txt=document.getElementById('sTimerTxt');
+  if(txt) txt.textContent=Math.ceil(rem);
+  if(rem>0&&sCurStatus==='betting') sRaf=requestAnimationFrame(animTimer);
+}
+
+function selMult(m,btn){
+  sMultSel=m;
+  ['mBtn1','mBtn2','mBtn5','mBtn10'].forEach(id=>{ document.getElementById(id).className='mult-btn'; });
+  const mc={1:'mx1',2:'mx2',5:'mx5',10:'mx10'};
+  btn.className='mult-btn '+mc[m];
+  updateExpected();
+}
+
+function setAmt(v,btn){
+  document.getElementById('sAmtInput').value=v;
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel'); updateExpected(); checkReady();
+}
+
+function clearPresets(){ document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('sel')); }
+
+function selDir(d){
+  sDirSel=d;
+  document.getElementById('sDirUp').classList.toggle('sel',d==='up');
+  document.getElementById('sDirDn').classList.toggle('sel',d==='down');
+  updateExpected(); checkReady();
+}
+
+function updateExpected(){
+  const amt=parseInt(document.getElementById('sAmtInput').value)||0;
+  const ev=document.getElementById('expectedVal');
+  if(!amt){ ev.textContent='-'; ev.style.color='var(--muted)'; return; }
+  const profit=Math.round(amt*(sMultSel-1));
+  const colorMap={1:'var(--accent)',2:'var(--x2)',5:'var(--x5)',10:'var(--x10)'};
+  ev.style.color=colorMap[sMultSel];
+  if(sMultSel===1) ev.textContent='+'+amt.toLocaleString()+'P (원금 반환)';
+  else ev.textContent='+'+profit.toLocaleString()+'P';
+}
+
+function checkReady(){
+  const amt=parseInt(document.getElementById('sAmtInput').value)||0;
+  document.getElementById('sSubmitBtn').disabled=!(sDirSel&&amt>=10000&&amt<=sPoints);
+}
+
+function submitBet(){
+  const amt=parseInt(document.getElementById('sAmtInput').value)||0;
+  if(!sDirSel||amt<10000)return; if(amt>sPoints){alert('포인트가 부족합니다!');return;}
+  sMyBet={direction:sDirSel,amount:amt,multiplier:sMultSel,name:sName};
+  betsRef.child(sUid).set(sMyBet);
+  document.getElementById('sBetForm').style.display='none';
+  document.getElementById('sSubmittedBox').style.display='block';
+  document.getElementById('sMyBetDir').textContent=sDirSel==='up'?'📈 상승':'📉 하락';
+  document.getElementById('sMyBetDir').className='mbd '+sDirSel;
+  document.getElementById('sMyBetAmt').textContent=amt.toLocaleString()+'P';
+  const mc={1:'mbx1',2:'mbx2',5:'mbx5',10:'mbx10'};
+  document.getElementById('sMyBetMult').innerHTML=`<span class="mb-badge ${mc[sMultSel]}">X${sMultSel}</span>`;
+}
+
+function showStudentResult(g){
+  document.getElementById('sResult').style.display='flex';
+  const ans=g.answer, chg=g.change||'';
+  document.getElementById('sResEmoji').textContent=ans==='up'?'🚀':'💥';
+  document.getElementById('sResVerdict').textContent=ans==='up'?'주가 상승!':'주가 하락!';
+  document.getElementById('sResChange').textContent=chg;
+  document.getElementById('sResChange').className='res-change '+ans;
+  if(sMyBet){
+    const won=sMyBet.direction===ans, m=sMyBet.multiplier||1;
+    const gain=won?Math.round(sMyBet.amount*(m-1)):-sMyBet.amount;
+    const gv=document.getElementById('sResGainVal');
+    gv.textContent=(gain>=0?'+':'')+gain.toLocaleString()+'P';
+    gv.className='res-gain-val '+(gain>=0?'pos':'neg');
+    document.getElementById('sResGainLbl').textContent=won
+      ?(m>=10?'🔥🔥 대박!! X10 배율!':m>=5?'🎉 대성공! X5 배율!':'🎉 맞혔습니다!')
+      :'😢 틀렸습니다...';
+    if(won){ if(m>=10) spawnMegaWin(); else spawnConfetti(m>=5?130:80); }
+    else spawnCrash(110);
+  } else {
+    document.getElementById('sResGainVal').textContent='베팅 없음';
+    document.getElementById('sResGainVal').className='res-gain-val';
+    document.getElementById('sResGainLbl').textContent='이번 라운드 패스';
+  }
+  document.getElementById('sResTotal').textContent=sPoints.toLocaleString();
+  sMyBet=null; sDirSel=null; sMultSel=1;
+  ['mBtn1','mBtn2','mBtn5','mBtn10'].forEach(id=>document.getElementById(id).className='mult-btn');
+  document.getElementById('mBtn1').className='mult-btn mx1';
+}
+
+function showStudentFinal(){
+  document.getElementById('sFinal').style.display='flex';
+  document.getElementById('sFinalPts').textContent=sPoints.toLocaleString()+'P';
+  playersRef.once('value',snap=>{
+    const all=snap.val()||{};
+    const sorted=Object.entries(all).sort((a,b)=>(b[1].points??SEED)-(a[1].points??SEED));
+    const myR=sorted.findIndex(([uid])=>uid===sUid)+1;
+    const m={1:'🥇',2:'🥈',3:'🥉'};
+    document.getElementById('sFinalIcon').textContent=m[myR]||'🎖️';
+    document.getElementById('sFinalRank').textContent='최종 '+myR+'위!';
+    if(myR===1) spawnMegaWin();
+  });
+}
+
+function updateCommBar(bets){
+  let up=0,dn=0; Object.values(bets).forEach(b=>{ if(b.direction==='up')up++;else dn++; });
+  const tot=up+dn, upP=tot?Math.round(up/tot*100):50;
+  document.getElementById('sUpPct').textContent=upP; document.getElementById('sDnPct').textContent=100-upP;
+  document.getElementById('sCommUp').style.width=upP+'%'; document.getElementById('sCommDn').style.width=(100-upP)+'%';
+}
+
+window.onload=()=>{ if(IS_TEACHER) teacherInit(); else studentInit(); };
+</script>
+</body>
+</html>
